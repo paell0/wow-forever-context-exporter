@@ -1,4 +1,4 @@
-# ForeverContext 1.6.0
+# ForeverContext 1.6.1
 
 Sustituye la carpeta ForeverContext en Interface/AddOns con el juego cerrado. Conserva tus variables guardadas. Si quieres volver a la versión anterior, guarda una copia de la carpeta antigua fuera de AddOns.
 

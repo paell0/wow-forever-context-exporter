@@ -1,8 +1,9 @@
 ## Interface: 16001
 ## Title: ForeverContext
+## IconTexture: Interface\AddOns\ForeverContext\Grimoire
 ## Notes: Export your WoW Forever character as plain text for AI advice. /fcontext
 ## Author: paell0
-## Version: 1.6.0
+## Version: 1.6.1
 ## X-Curse-Project-ID: 1796636
 ## SavedVariables: ForeverContextDB
 ## SavedVariablesPerCharacter: ForeverContextCharacterDB

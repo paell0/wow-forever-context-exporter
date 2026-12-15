@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.1 — 2026-12-15
+
+- The new blue and gold grimoire replaces the generic note on the minimap. The gold infinity symbol is centered for the small button.
+- Added matching artwork to the addon metadata and documentation. No saved data changes.
+- 177 simulated Lua 5.1 tests passed. In-game verification is pending.
+
 ## v1.6.0 — 2026-12-15
 
 - Navigate directly between eight sections from a shared sidebar. The report starts collapsed and opens for review or copying.

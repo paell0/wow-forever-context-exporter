@@ -660,7 +660,8 @@ class AddonTests(unittest.TestCase):
         g = self.lua.globals()
         button = g.ForeverContextMinimapButton
         self.assertTrue(button.shown)
-        self.assertIn('INV_Misc_Note_01', button.icon.texture)
+        self.assertEqual(r'Interface\AddOns\ForeverContext\Grimoire', button.icon.texture)
+        self.assertTrue((ADDON / 'Grimoire.tga').is_file())
         self.assertIsNone(button.scripts.OnUpdate)
         self.lua.execute('ForeverContextMinimapButton.scripts.OnEnter(ForeverContextMinimapButton)')
         self.assertEqual(g.GameTooltip.value, 'ForeverContext')

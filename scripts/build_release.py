@@ -26,6 +26,7 @@ with ZipFile(target, 'w', ZIP_DEFLATED) as archive:
     archive.write(ROOT / 'CHANGELOG.md', 'ForeverContext/CHANGELOG.md')
     archive.write(ROOT / 'LICENSE', 'ForeverContext/LICENSE')
     archive.write(ROOT / 'LICENSE-MIT-v1.0.1.txt', 'ForeverContext/LICENSE-MIT-v1.0.1.txt')
+    archive.write(ROOT / 'docs/ForeverContext.png', 'ForeverContext/docs/ForeverContext.png')
     for path in sorted((ROOT / 'docs').glob('*.md')):
         archive.write(path, f'ForeverContext/docs/{path.name}')
     archive.write(ROOT / 'CONTRIBUTING.md', 'ForeverContext/CONTRIBUTING.md')
