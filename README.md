@@ -133,6 +133,10 @@ The API contracts were checked against [Blizzard's exported Forever UI source](h
 
 Bug reports, client verification, and translation improvements are welcome. Include the game build, addon version, reproduction steps, and the exact Lua error when available. Remove identifying information before sharing reports. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+<!-- github-only:start -->
+☕ If ForeverContext helps you, you can support development on [Buy Me a Coffee](https://buymeacoffee.com/paell0).
+<!-- github-only:end -->
+
 ## License
 
 [All Rights Reserved — custom use and contribution terms](LICENSE) for new original material starting with v1.0.2. Personal use of official unmodified releases is allowed. Changes may be developed and tested solely for a pull request to this repository, and only the maintainer decides which changes become an official release. Separate modified releases, rehosting, and commercial exploitation require prior written permission, subject to existing licenses and applicable law.
