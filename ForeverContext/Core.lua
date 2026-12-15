@@ -1,5 +1,5 @@
 local _, NS = ...
-NS.VERSION = "1.4.1"
+NS.VERSION = "1.6.0"
 
 -- Only public addon APIs. Exporting is disabled in combat by UI.lua.
 local function secret(value)
@@ -739,9 +739,11 @@ function NS.BuildReport(options, comparisonText)
     if mode == "session" and enabled("quests") and not ctx.options.spoilerFree then section(ctx, "ACTIVE QUESTS", quests) end
     section(ctx, "COVERAGE AND WARNINGS", function()
         push(ctx, "Local out-of-combat game snapshot; excludes a complete gameplay decision history and combat performance. Accepted plans and observed changes are reported separately when available.")
-        push(ctx, "Equipment section: currently equipped items only. Carried bags are a separate opt-in section; bank and mail are excluded.")
-        push(ctx, "Do not add individual item stats to the character stat totals.")
-        push(ctx, "Only SET BONUS ACTIVE entries describe enabled set effects. Inactive or unknown entries are not confirmed benefits; repeated bonuses from the same set count once.")
+        if mode ~= "talents" and enabled("equipment") then
+            push(ctx, "Equipment section: currently equipped items only. Carried bags are a separate opt-in section; bank and mail are excluded.")
+            push(ctx, "Do not add individual item stats to the character stat totals.")
+            push(ctx, "Only SET BONUS ACTIVE entries describe enabled set effects. Inactive or unknown entries are not confirmed benefits; repeated bonuses from the same set count once.")
+        end
         push(ctx, "Rank tooltips are requested for the current talent rank. REFERENCE ONLY descriptions are not verified rank totals and must not be multiplied automatically.")
         push(ctx, "Repeated talent-currency IDs refer to the same point pool; do not add repeated available balances.")
         if mode ~= "overview" then push(ctx, "Focused question mode: unrelated sections may be omitted. An omitted section does not indicate missing equipment or abilities.") end

@@ -11,7 +11,7 @@ You can use ForeverContext without configuring anything. It prepares text for yo
 3. Click **1. Prepare text**, then **2. Select text**.
 4. Press **Ctrl+C**, open your AI, and press **Ctrl+V**. Send the pasted report with your question.
 
-The report is normally prepared when the window opens. Prepare it again after changing your goal, gear or settings. Selecting the text does not copy it to your system clipboard: **Ctrl+C** performs that step. Report labels stay English; game names and your own text keep their original language.
+The report is prepared when the window opens. View report reveals the text and privacy options. Prepare it again after changing your goal, gear or settings. Selecting the text does not copy it to your system clipboard: **Ctrl+C** performs that step. Report labels stay English; game names and your own text keep their original language.
 
 ## Optional tools
 
@@ -30,7 +30,7 @@ Only one tool is shown at a time. Closing a tool returns to the report you came 
 
 ## Compare two items
 
-1. Open **More tools → Compare two items** and open your bags.
+1. Open **Compare items** and open your bags.
 2. Drag your first item onto **1. First item**, and your second onto **2. Second item**. You can also paste a full item link into each field; pressing Enter is not required before preparing the comparison.
 3. Read the next-step message. **3. Prepare comparison** becomes available when both references are valid.
 4. Click it, then select and copy the report into your AI as above.
@@ -42,7 +42,7 @@ This prepares the question and character context. It does not equip an item, dec
 ## Follow an AI plan
 
 1. First give your report to the AI and ask for a plan for ForeverContext. The report contains the supported plan-format instructions.
-2. Open **More tools → Use an AI plan**. Paste the AI reply or just its plan block into the dark text box. **Try an example** fills in a draft if you want to learn the controls first.
+2. Open **Progress**. Paste the AI reply or just its plan block into the dark text box. **Try an example** fills in a draft if you want to learn the controls first.
 3. Click **2. Check the plan** and read the tasks below.
 4. Choose **3. Use this plan** only if you want those tasks to replace your current plan.
 

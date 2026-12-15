@@ -24,7 +24,7 @@ function NS.ReadBags()
                     local id = info and number(info.itemID) or reference and NS.ItemID(reference)
                     if info or reference then
                         reference = reference or (id and "item:" .. id)
-                        local name, _, quality, level, required, kind, subkind, _, equipLoc, _, price, classID, _, _, _, _, reagent = call(C_Item and C_Item.GetItemInfo or GetItemInfo, reference or id)
+                        local name, _, quality, level, required, kind, subkind, _, equipLoc, icon, price, classID, _, _, _, _, reagent = call(C_Item and C_Item.GetItemInfo or GetItemInfo, reference or id)
                         local _, _, _, instantLoc = call(C_Item and C_Item.GetItemInfoInstant, reference or id)
                         local hasEquipLoc = type(equipLoc) == "string" and not (issecretvalue and issecretvalue(equipLoc))
                         equipLoc = clean(equipLoc, "")
@@ -34,7 +34,7 @@ function NS.ReadBags()
                         if not (type(issecretvalue) == "function" and issecretvalue(reagent)) then isReagent = reagent == true end
                         rows[#rows+1] = {bag=bag, slot=slot, itemID=id, reference=reference,
                             name=clean(name, info and clean(info.itemName, "item data pending") or "item data pending"),
-                            count=info and number(info.stackCount), quality=number(quality) or (info and number(info.quality)),
+                            icon=number(icon) or (info and number(info.iconFileID)), count=info and number(info.stackCount), quality=number(quality) or (info and number(info.quality)),
                             level=number(level), required=number(required), equipLoc=equipLoc,
                             kind=clean(kind), subkind=clean(subkind), classID=number(classID),
                             reagent=isReagent, price=number(price), pending=not name or not reference}

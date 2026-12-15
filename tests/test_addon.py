@@ -195,6 +195,9 @@ function widget:GetEffectiveScale() return self.scale or 1 end
 function widget:GetFrameLevel() return self.frameLevel or 0 end
 function widget:SetFrameLevel(value) self.frameLevel = value end
 function widget:GetFont() return self.fontFile or 'Fonts\\FRIZQT__.TTF', self.fontHeight or 12, self.fontFlags or '' end
+function widget:SetTextColor(r,g,b) self.ink={r,g,b} end
+function widget:SetShadowOffset(x,y) self.shadow={x,y} end
+function widget:SetShadowColor(r,g,b,a) self.shadowAlpha=a end
 function widget:SetFont(path, height, flags) self.fontFile=path; self.fontHeight=height; self.fontFlags=flags; return true end
 function widget:GetFontString()
     if self.kind~='Button' then return nil end
@@ -238,8 +241,9 @@ function widget:GetText() return self.value end
 function widget:GetDisplayText() return (self.value:gsub("||", "|")) end
 function widget:SetChecked(value) self.checked = value end
 function widget:GetChecked() return self.checked end
-function widget:Enable() self.enabled = true end
-function widget:Disable() self.enabled = false end
+function widget:IsEnabled() return self.enabled end
+function widget:Enable() self.enabled = true; if self.scripts.OnEnable then self.scripts.OnEnable(self) end end
+function widget:Disable() self.enabled = false; if self.scripts.OnDisable then self.scripts.OnDisable(self) end end
 function widget:SetFocus() self.focus = true end
 function widget:ClearFocus() self.focus = false; if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end end
 function widget:HighlightText() self.selected = true end
@@ -409,6 +413,10 @@ class AddonTests(unittest.TestCase):
         g = self.lua.globals()
         frame = g.ForeverContextWindow
         self.assertTrue(frame.shown)
+        self.assertFalse(frame.panel.shown)
+        self.assertFalse(frame.text.focus)
+        frame.select.scripts.OnClick()
+        self.assertTrue(frame.panel.shown)
         self.assertTrue(frame.text.selected)
         self.assertIn('Level: 24', frame.text.value)
         self.assertIn('Ctrl+C', frame.status.value)
@@ -431,6 +439,10 @@ class AddonTests(unittest.TestCase):
         self.assertFalse(frame.generate.enabled)
         self.lua.execute('itemReady = true; tick(0.5)')
         self.assertTrue(frame.generate.enabled)
+        self.assertFalse(frame.panel.shown)
+        self.assertFalse(frame.text.focus)
+        frame.select.scripts.OnClick()
+        self.assertTrue(frame.panel.shown)
         self.assertTrue(frame.text.selected)
         self.assertIsNone(frame.scripts.OnUpdate)
         self.lua.execute('itemReady = false; ForeverContextWindow.generate.scripts.OnClick(); for i = 1, 10 do tick(0.5) end')

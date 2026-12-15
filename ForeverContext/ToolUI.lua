@@ -33,7 +33,7 @@ function NS.ToolLabel(parent, text, x, y, width)
 end
 
 function NS.ToolButton(parent, text, x, y, width, action)
-    local widget = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    local widget = NS.Control(parent)
     widget:SetPoint("TOPLEFT", x, y)
     widget:SetSize(width, 26)
     NS.SetText(widget,text)
@@ -56,6 +56,7 @@ function NS.ToolCheck(parent, text, x, y, checked, action)
     local check = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
     check:SetPoint("TOPLEFT", x, y)
     check:SetChecked(checked == true)
+    check.Text:SetJustifyH("LEFT")
     check.Text:SetWidth(math.max(80,parent:GetWidth()-x-65))
     NS.SetText(check.Text,text)
     check:SetScript("OnClick", function(self) action(self:GetChecked() and true or false) end)
@@ -87,11 +88,12 @@ function NS.ToolTextArea(parent, name, x, y, width, height, maxLetters)
         elseif cursor+h > top+scroll:GetHeight() then scroll:SetVerticalScroll(math.max(0,cursor+h-scroll:GetHeight())) end
     end)
     parent:HookScript("OnHide", function() edit:ClearFocus() end)
+    edit.panel=panel
     return edit, scroll
 end
 
 function NS.ScaleToolWindow(frame)
-    frame:SetScale(math.min(1,(UIParent:GetWidth()-40)/frame:GetWidth(),(UIParent:GetHeight()-40)/frame:GetHeight()))
+    NS.LayoutPage(frame)
 end
 
 function NS.ResizeToolWindow(frame,height)
@@ -111,19 +113,22 @@ function NS.CreateToolWindow(name, title, subtitle, height)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8", edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", edgeSize=16,
-        insets={left=4,right=4,top=4,bottom=4}})
-    frame:SetBackdropColor(0.035,0.05,0.075,1)
-    frame:SetBackdropBorderColor(0.3,0.65,0.8,1)
-    frame.title=NS.ToolLabel(frame, "|cffffd46a" .. title .. "|r", 20,-20)
+    NS.StyleWindow(frame)
+    local landscape=frame:CreateTexture(nil,"ARTWORK")
+    landscape:SetPoint("TOPRIGHT",-1,-1)
+    landscape:SetSize(304,40)
+    landscape:SetTexture("Interface\\AddOns\\ForeverContext\\Dusk")
+    frame.title=NS.ToolLabel(frame, "|cffffd46a" .. title .. "|r", 20,-12,500)
+    frame.title:SetFontObject(GameFontNormalLarge)
     frame.subtitle=NS.ToolLabel(frame, subtitle, 20,-45)
     frame.close=CreateFrame("Button",nil,frame,"UIPanelCloseButton")
     frame.close:SetPoint("TOPRIGHT",-5,-5)
-    frame:SetScript("OnShow",NS.ScaleToolWindow)
     frame:SetScript("OnHide",function(self)
         self:SetScript("OnUpdate",nil)
         if returnToReport and not switching then returnToReport=false; NS.RestoreReportWindow() end
     end)
+    local key=name:match("^ForeverContext(.-)Window$")
+    NS.Dock(frame,key)
     windows[#windows+1]=frame
     UISpecialFrames=UISpecialFrames or {}
     table.insert(UISpecialFrames,name)
@@ -160,3 +165,131 @@ end
 local events=CreateFrame("Frame")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:SetScript("OnEvent",function() NS.CloseAuxiliaryWindows() end)
+
+-- The rail and the active page share a movable anchor. Changing pages never
+-- reparents an edit box or lets a suspended report receive keyboard input.
+local workspace
+local routes={
+    {"Home","Home","OpenReport"},
+    {"Plan","Progress","OpenPlanWindow"},
+    {"Comparison","Compare items","OpenComparisonWindow"},
+    {"Bags","Bags","OpenBagWindow"},
+    {"Keep","Protected items","OpenKeepWindow"},
+    {"Sources","Item origins","OpenSourcesWindow"},
+    {"Loadouts","Talent builds","OpenLoadoutsWindow"},
+    {"Options","Settings","OpenPreferencesWindow"},
+}
+
+local function makeWorkspace()
+    local root=CreateFrame("Frame","ForeverContextWorkspace",UIParent)
+    root:Hide()
+    -- Keep navigation in the same place when the content changes height.
+    root:SetPoint("TOPLEFT",UIParent,"TOPLEFT",math.max(20,(UIParent:GetWidth()-1004)/2),
+        -math.max(20,(UIParent:GetHeight()-812)/2))
+    root:SetMovable(true)
+    root:SetClampedToScreen(true)
+    local rail=CreateFrame("Frame",nil,root,"BackdropTemplate")
+    rail:SetPoint("TOPLEFT",0,0)
+    rail:SetPoint("BOTTOMLEFT",0,0)
+    rail:SetWidth(184)
+    NS.StyleWindow(rail)
+    rail:EnableMouse(true)
+    rail:RegisterForDrag("LeftButton")
+    rail:SetScript("OnDragStart",function() root:StartMoving() end)
+    rail:SetScript("OnDragStop",function() root:StopMovingOrSizing() end)
+    local logo=rail:CreateTexture(nil,"ARTWORK")
+    logo:SetPoint("TOPLEFT",1,-1)
+    logo:SetSize(182,61)
+    logo:SetTexture("Interface\\AddOns\\ForeverContext\\Dusk")
+    logo:SetTexCoord(.53,.91,0,1)
+    root.links={}
+    for i,route in ipairs(routes) do
+        local key,action=route[1],route[3]
+        local link=NS.ToolButton(rail,route[2],8,-70-(i-1)*42,168,function()
+            if root.active==key and key~="Home" then return end
+            if key=="Home" then NS.OpenReport("overview") else NS[action]() end
+        end)
+        link:SetHeight(36)
+        root.links[key]=link
+    end
+    return root
+end
+
+function NS.LayoutPage(page)
+    if not workspace or not page:IsShown() then return end
+    local width,height=page:GetWidth()+184,math.max(412,page:GetHeight())
+    local scale=math.min(1,(UIParent:GetWidth()-40)/width,(UIParent:GetHeight()-40)/height)
+    workspace:SetScale(scale)
+    workspace:SetSize(width,height)
+    page:SetScale(scale)
+    workspace:SetFrameStrata(page:GetFrameStrata())
+    workspace.active=page.route
+    workspace.current=page
+    for key,link in pairs(workspace.links) do
+        link.fcActive=key==page.route
+        NS.PaintControl(link)
+    end
+    workspace:Show()
+end
+
+function NS.Dock(page,key)
+    if not workspace then workspace=makeWorkspace() end
+    page.route=key
+    page:ClearAllPoints()
+    page:SetClampedToScreen(false)
+    page:SetPoint("TOPLEFT",workspace,"TOPLEFT",184,0)
+    page:SetScript("OnDragStart",function() workspace:StartMoving() end)
+    page:SetScript("OnDragStop",function() workspace:StopMovingOrSizing() end)
+    if key~="Home" then page:HookScript("OnShow",NS.LayoutPage) end
+    page:HookScript("OnHide",function()
+        if workspace.current==page then workspace.current=nil; workspace:Hide() end
+    end)
+end
+
+local qualityHex={[0]="aaaaaa","ffffff","1eff00","559dff","bb79ff","ffac45","e6cc80","71d5ff"}
+function NS.ItemTile(parent,x,y,size,click)
+    local tile=NS.ToolButton(parent,"",x,y,size,click)
+    tile:SetHeight(size)
+    tile.icon=tile:CreateTexture(nil,"ARTWORK")
+    tile.icon:SetPoint("TOPLEFT",3,-3)
+    tile.icon:SetSize(size-6,size-6)
+    tile.icon:SetTexCoord(.06,.94,.06,.94)
+    tile.count=tile:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    tile.count:SetPoint("BOTTOMRIGHT",-4,4)
+    tile.badge=tile:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+    tile.badge:SetPoint("TOPLEFT",4,-4)
+    tile:HookScript("OnEnter",function(self)
+        local row=self.row
+        if not row or not GameTooltip then return end
+        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        if row.bag and GameTooltip.SetBagItem then NS.SafeCall(GameTooltip.SetBagItem,GameTooltip,row.bag,row.slot)
+        elseif row.reference and GameTooltip.SetHyperlink then NS.SafeCall(GameTooltip.SetHyperlink,GameTooltip,row.reference)
+        else GameTooltip:AddLine(row.name or "?"); GameTooltip:Show() end
+    end)
+    tile:HookScript("OnLeave",function(self) if GameTooltip and (not GameTooltip.IsOwned or GameTooltip:IsOwned(self)) then GameTooltip:Hide() end end)
+    tile:HookScript("OnHide",function(self)
+        if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
+    return tile
+end
+
+function NS.DrawTile(tile,row,selected,badge)
+    tile.row=row
+    if not row then tile:Hide(); return end
+    tile.icon:SetTexture(row.icon or 134400)
+    tile.count:SetText(row.count and row.count>1 and tostring(row.count) or "")
+    tile.badge:SetText(badge or "")
+    tile.fcActive=selected
+    tile.qualityHex=qualityHex[row.quality] or "8197ad"
+    NS.PaintControl(tile)
+    tile:Show()
+end
+
+function NS.ItemView(reference)
+    if not reference then return end
+    local name,_,quality,level,_,kind,_,_,loc,icon=NS.SafeCall(C_Item and C_Item.GetItemInfo or GetItemInfo,reference)
+    local id=NS.ItemID(reference)
+    return {reference=reference,itemID=id,name=NS.Clean(name,"ID "..tostring(id or "?")),
+        quality=NS.ReadNumber(quality),level=NS.ReadNumber(level),icon=NS.ReadNumber(icon),
+        kind=NS.Clean(kind,""),equipLoc=NS.Clean(loc,"")}
+end

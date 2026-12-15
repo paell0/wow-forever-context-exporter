@@ -15,6 +15,13 @@ local function renderPlan()
         local status = NS.EvaluateTask(task, snapshot)
         if status == "DONE" then completed = completed + 1 elseif status == "UNKNOWN" then unknown = unknown + 1 end
     end
+    if #tasks>0 then
+        planWindow.track:Show()
+        if completed>0 then
+            planWindow.fill:SetWidth(712*completed/#tasks)
+            planWindow.fill:Show()
+        else planWindow.fill:Hide() end
+    else planWindow.track:Hide() end
     local pages = math.max(1, math.ceil(#tasks / PAGE_SIZE))
     planWindow.page = math.min(planWindow.page or 1, pages)
     for index, row in ipairs(planWindow.rows) do
@@ -51,23 +58,63 @@ local function renderPlan()
     local reference=state.plan and (state.plan.reviewedBuild or (state.plan.baseline and state.plan.baseline.build))
     if state.plan and not planWindow.preview and reference~=NS.ClientStamp().build then planWindow.reviewBuild:Show()
     else planWindow.reviewBuild:Hide() end
-    NS.ResizeToolWindow(planWindow,#tasks>0 and 730 or 380)
+    local f=planWindow
+    local compact=plan and not f.preview and not f.editing
+    for _,widget in ipairs({f.inputPanel,f.scroll,f.instructions,f.previewButton,f.accept,f.example}) do
+        if compact then widget:Hide() else widget:Show() end
+    end
+    if plan and not f.preview then f.toggle:Show() else f.toggle:Hide() end
+    NS.SetText(f.toggle,compact and "Show plan editor" or "Hide plan editor")
+    local shift=compact and 160 or 0
+    local function move(widget,x,y)
+        widget:ClearAllPoints()
+        widget:SetPoint("TOPLEFT",x,y+shift)
+    end
+    move(f.status,20,-289)
+    move(f.track,20,-316)
+    for i,row in ipairs(f.rows) do
+        move(row.check,20,-332-(i-1)*41)
+        move(row.text,58,-335-(i-1)*41)
+    end
+    move(f.previous,20,-600)
+    move(f.next,130,-600)
+    move(f.refresh,240,-600)
+    move(f.pages,370,-609)
+    move(f.review,560,-600)
+    move(f.clear,20,-650)
+    move(f.reviewBuild,255,-650)
+    if compact then
+        f.input:ClearFocus()
+        NS.SetText(f.subtitle,"{1}",NS.Clean(plan.title,NS.L("Progress")))
+        f.toggle:ClearAllPoints()
+        f.toggle:SetPoint("TOPLEFT",20,-80)
+    else
+        NS.SetText(f.subtitle,"Ask your AI for a plan using your report. Paste its reply, check the tasks, then choose whether to use them.")
+        f.toggle:ClearAllPoints()
+        f.toggle:SetPoint("TOPLEFT",520,-74)
+    end
+    NS.ResizeToolWindow(f,#tasks>0 and 730-shift or 412)
 end
 
 local function makePlanWindow()
     local frame = popup("ForeverContextPlanWindow", "ForeverContext — Use an AI plan", "Ask your AI for a plan using your report. Paste its reply, check the tasks, then choose whether to use them.", 730)
     planWindow = frame
-    frame.instructions=label(frame, "1. Paste the AI reply here (or just its plan block).", 20, -78)
+    frame.toggle=button(frame,"Show plan editor",20,-80,206,function()
+        frame.editing=not frame.editing
+        renderPlan()
+        if frame.editing then frame.input:SetFocus() end
+    end)
+    frame.instructions=label(frame, "1. Paste the AI reply here (or just its plan block).", 20, -78,486)
     frame.inputPanel=CreateFrame("Frame",nil,frame,"BackdropTemplate")
-    frame.inputPanel:SetPoint("TOPLEFT",18,-98)
-    frame.inputPanel:SetSize(720,144)
+    frame.inputPanel:SetPoint("TOPLEFT",18,-104)
+    frame.inputPanel:SetSize(720,136)
     frame.inputPanel:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"})
     frame.inputPanel:SetBackdropColor(0.015,0.02,0.03,1)
     frame.scroll = CreateFrame("ScrollFrame", "ForeverContextPlanScroll", frame, "UIPanelScrollFrameTemplate")
-    frame.scroll:SetPoint("TOPLEFT", 20, -100)
-    frame.scroll:SetSize(690, 140)
-    frame.input = CreateFrame("EditBox", "ForeverContextPlanInput", frame.scroll, "InputBoxTemplate")
-    frame.input:SetPoint("TOPLEFT",0,0)
+    frame.scroll:SetPoint("TOPLEFT", 20, -106)
+    frame.scroll:SetSize(690, 128)
+    frame.input = CreateFrame("EditBox", "ForeverContextPlanInput", frame.scroll)
+    frame.input:SetTextInsets(6,6,6,6)
     frame.input:SetMultiLine(true)
     frame.input:SetAutoFocus(false)
     frame.input:SetFontObject(ChatFontNormal)
@@ -95,7 +142,10 @@ local function makePlanWindow()
     end)
     frame.previewButton = button(frame, "2. Check the plan", 20, -250, 190, function()
         frame.input:ClearFocus()
-        local plan, errorMessage = NS.ParsePlanReply(NS.GetPlainText(frame.input))
+        frame.editing=true
+        local draft=NS.GetPlainText(frame.input)
+        if draft=="" then draft=(frame.input:GetText() or ""):gsub("||","|") end
+        local plan, errorMessage = NS.ParsePlanReply(draft)
         frame.preview, frame.page = plan, 1
         renderPlan()
         if not plan then NS.SetText(frame.status,errorMessage) end
@@ -105,14 +155,19 @@ local function makePlanWindow()
         local ok, message = NS.AcceptPlan(frame.preview)
         if not ok then NS.SetText(frame.status,message); return end
         frame.preview = nil
+        frame.editing=false
         renderPlan()
     end)
     frame.example = button(frame, "Try an example", 420, -250, 210, function()
         local level = NS.ReadNumber(NS.SafeCall(UnitLevel, "player")) or 1
-        local text = "FCPLAN/1\nTITLE|My next session\nLEVEL|" .. (level + 1) .. "|Gain one level\nMANUAL|Review my next talent point"
+        local text = "FCPLAN/1\nTITLE|"..NS.L("My next session").."\nLEVEL|" .. (level + 1) .. "|" .. NS.L("Gain one level").."\nMANUAL|"..NS.L("Review my next talent point")
         NS.SetPlainText(frame.input,text)
         NS.CharacterState().draftText = text
-        frame.preview = nil
+        frame.input:ClearFocus()
+        frame.scroll:SetVerticalScroll(0)
+        frame.editing=true
+        frame.preview=NS.ParsePlan(text)
+        frame.page=1
         renderPlan()
     end)
     frame.clear = button(frame, "Remove this plan", 20, -650, 220, function()
@@ -122,13 +177,23 @@ local function makePlanWindow()
         renderPlan()
     end)
     frame.status = label(frame, "", 20, -289, 710)
+    frame.track=CreateFrame("Frame",nil,frame,"BackdropTemplate")
+    frame.track:SetPoint("TOPLEFT",20,-316)
+    frame.track:SetSize(712,5)
+    frame.track:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"})
+    frame.track:SetBackdropColor(.15,.23,.30,1)
+    frame.fill=CreateFrame("Frame",nil,frame.track,"BackdropTemplate")
+    frame.fill:SetPoint("TOPLEFT",0,0)
+    frame.fill:SetHeight(5)
+    frame.fill:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"})
+    frame.fill:SetBackdropColor(.40,.85,.58,1)
     frame.rows = {}
     for index = 1, PAGE_SIZE do
         local row = {}
         row.check = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
-        row.check:SetPoint("TOPLEFT", 20, -320 - (index-1)*41)
+        row.check:SetPoint("TOPLEFT", 20, -332 - (index-1)*41)
         row.check.Text:SetText("")
-        row.text = label(frame, "", 58, -323 - (index-1)*41, 665)
+        row.text = label(frame, "", 58, -335 - (index-1)*41, 665)
         row.check:SetScript("OnClick", function(self)
             if not frame.preview then NS.MarkManualTask(row.index, self:GetChecked() == true); renderPlan() end
         end)
@@ -153,7 +218,7 @@ end
 function NS.OpenPlanWindow()
     if not allowed() then return end
     if not planWindow then makePlanWindow() end
-    planWindow.preview, planWindow.page = nil, 1
+    planWindow.preview, planWindow.page, planWindow.editing = nil, 1, false
     NS.SetPlainText(planWindow.input,NS.CharacterState().draftText or "")
     showPopup(planWindow)
     renderPlan()
@@ -166,11 +231,43 @@ local function showCandidateName(widget, reference)
     else NS.SetText(widget,"Item data loads when generating the comparison report.") end
 end
 
+local function comparisonStats(frame,a,b)
+    local function stats(ref)
+        return ref and NS.ReadTable(NS.SafeCall(C_Item and C_Item.GetItemStats or GetItemStats,ref))
+    end
+    local left,right=stats(a),stats(b)
+    local rows,keys={},{}
+    for key in pairs(left or {}) do if type(key)=="string" then keys[key]=true end end
+    for key in pairs(right or {}) do if type(key)=="string" then keys[key]=true end end
+    if a and b then
+        for key in pairs(keys) do
+            local x,y=NS.ReadNumber(left and left[key]),NS.ReadNumber(right and right[key])
+            if x or y then
+                local delta=x and y and string.format("%+.2f",y-x) or "?"
+                local name=NS.Clean(_G[key],key:gsub("^ITEM_MOD_",""):gsub("_SHORT$",""):gsub("_"," "))
+                rows[#rows+1]=name.."    A "..tostring(x or "?").."    B "..tostring(y or "?").."    (B - A) "..delta
+            end
+        end
+        table.sort(rows)
+    end
+    frame.statLines=rows
+    frame.statPage=math.max(1,math.min(frame.statPage or 1,math.ceil(#rows/4)))
+    local start=(frame.statPage-1)*4+1
+    if #rows>0 then NS.SetText(frame.stats,"{1}",table.concat(rows,"\n",start,math.min(start+3,#rows)))
+    else NS.SetText(frame.stats,a and b and "No comparable stats available." or "") end
+    if #rows>4 then frame.more:Show() else frame.more:Hide() end
+end
+
+
 local function refreshComparison()
     local frame=comparisonWindow
     if not frame or not frame.compare then return end
     local a=NS.NormalizeItem(frame.inputs.A:GetText())
     local b=NS.NormalizeItem(frame.inputs.B:GetText())
+    NS.DrawTile(frame.icons.A,NS.ItemView(a))
+    NS.DrawTile(frame.icons.B,NS.ItemView(b))
+    frame.statPage=1
+    comparisonStats(frame,a,b)
     if a and b then
         frame.compare:Enable()
         NS.SetText(frame.guide,"Ready. Prepare the comparison, then copy the report to your AI.")
@@ -181,21 +278,21 @@ local function refreshComparison()
 end
 
 local function makeComparisonWindow()
-    local frame = popup("ForeverContextComparisonWindow", "ForeverContext — Compare two items", "Which item should you use? Add two items and prepare a report to ask your AI.", 470)
+    local frame = popup("ForeverContextComparisonWindow", "ForeverContext — Compare two items", "Which item should you use? Add two items and prepare a report to ask your AI.", 552)
     comparisonWindow = frame
     frame.instructions=label(frame,"Open your bags. Drag an item onto each numbered button, or paste an item link in each field. Nothing is equipped.",20,-85,710)
-    frame.inputs, frame.names = {}, {}
+    frame.inputs, frame.names, frame.icons = {}, {}, {}
     for index, key in ipairs({"A", "B"}) do
         local slot = key
         local y = -145 - (index-1)*100
         local input = CreateFrame("EditBox", "ForeverContextCandidate" .. slot, frame, "InputBoxTemplate")
-        input:SetPoint("TOPLEFT", 170, y)
-        input:SetSize(540, 26)
+        input:SetPoint("TOPLEFT", 236, y)
+        input:SetSize(492, 26)
         input:SetAutoFocus(false)
         input:SetMaxLetters(2048)
         input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
         frame.inputs[slot] = input
-        frame.names[slot] = label(frame, "", 170, y-35, 540)
+        frame.names[slot] = label(frame, "", 236, y-35, 492)
         local function save(value)
             local reference, message = NS.SetCandidate(slot, value)
             if reference then
@@ -212,6 +309,8 @@ local function makeComparisonWindow()
             if not reference then NS.SetText(frame.status,message); input:SetFocus(); return end
             if save(reference) and type(ClearCursor) == "function" then ClearCursor() end
         end
+        frame.icons[slot]=NS.ItemTile(frame,170,y,54,receive)
+        frame.icons[slot]:SetScript("OnReceiveDrag",receive)
         input:SetScript("OnEnterPressed", function(self) save(self:GetText()) end)
         input:SetScript("OnReceiveDrag", receive)
         input:SetScript("OnTextChanged",function(self)
@@ -225,9 +324,15 @@ local function makeComparisonWindow()
         drop:SetScript("OnReceiveDrag", receive)
         frame["drop" .. slot] = drop
     end
-    frame.guide=label(frame,"",20,-325,710)
-    frame.status = label(frame, "", 20, -365, 710)
-    frame.compare = button(frame, "3. Prepare comparison", 20, -415, 270, function()
+    frame.stats=label(frame,"",20,-330,590)
+    frame.more=button(frame,"Next",620,-338,110,function()
+        frame.statPage=frame.statPage%math.ceil(#frame.statLines/4)+1
+        comparisonStats(frame,NS.NormalizeItem(frame.inputs.A:GetText()),NS.NormalizeItem(frame.inputs.B:GetText()))
+    end)
+    frame.bags=button(frame,"Bags",520,-490,200,NS.OpenBagWindow)
+    frame.guide=label(frame,"",20,-414,710)
+    frame.status = label(frame, "", 20, -450, 710)
+    frame.compare = button(frame, "3. Prepare comparison", 20, -490, 270, function()
         if not allowed() then return end
         local a, messageA = NS.NormalizeItem(frame.inputs.A:GetText())
         local b, messageB = NS.NormalizeItem(frame.inputs.B:GetText())
@@ -238,7 +343,7 @@ local function makeComparisonWindow()
         NS.SetCandidate("A", a); NS.SetCandidate("B", b)
         NS.OpenReport("compare")
     end)
-    frame.clear = button(frame, "Start again", 305, -415, 200, function()
+    frame.clear = button(frame, "Start again", 305, -490, 200, function()
         local state = NS.CharacterState()
         state.candidates = {}
         NS.TouchAdvice()

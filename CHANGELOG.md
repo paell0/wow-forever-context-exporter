@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.6.0 — 2026-12-15
+
+- Navigate directly between eight sections from a shared sidebar. The report starts collapsed and opens for review or copying.
+- Set character preferences, session length and AI response language. Choose Quick, Standard or Full reports.
+- Browse 48 carried items per page with icons, quality borders, tooltips, search and category filters. Mark items to keep or choose candidates A and B.
+- Compare available item stats in game. Missing values are marked with a question mark.
+- Preview a plan before accepting it. Track active tasks with a progress bar and a collapsible editor.
+- Search item origins, manage protected items and browse saved talent builds separately from import codes.
+- Includes ten UI languages. 177 simulated Lua 5.1 tests passed. Live validation is still pending for this build.
+
+For WoW Forever 1.60.1 (interface 16001). Replace the ForeverContext folder with the game closed. Keep your saved variables.
+
 ## v1.4.1 — 2026-11-11
 
 - Put comparison candidates A and B immediately after the report header, ahead of character/equipment context, and state the focused export scope explicitly.

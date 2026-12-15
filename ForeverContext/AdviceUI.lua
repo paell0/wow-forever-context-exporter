@@ -26,7 +26,7 @@ local function makePreferences()
     frame.details=button(frame,"Choose report details",20,-365,260,function() NS.OpenDetailedPreferencesWindow() end)
     frame.defaults=button(frame,"Restore defaults",20,-415,240,function()
         local options=NS.AdviceState().options
-        options.modules={}; options.spoilerFree=false; options.observeSources=true
+        options.profile=nil; options.modules={}; options.spoilerFree=false; options.observeSources=true
         NS.TouchAdvice(); NS.OpenPreferencesWindow()
     end)
     frame.report=button(frame,"Prepare text",480,-415,250,function() NS.OpenReport() end)
@@ -94,80 +94,147 @@ function NS.OpenLanguageWindow()
     NS.ShowToolWindow(languageWindow)
 end
 
+local function matches(text,query)
+    local lower=strlower or string.lower
+    return lower(text):find(lower(query),1,true)~=nil
+end
+
+local function enabled(widget,ok)
+    if ok then widget:Enable() else widget:Disable() end
+end
+
 local function renderBags(refresh)
     if not bags then return end
-    if refresh then bags.all,bags.issues=NS.ReadBags() end
-    bags.rows={}
+    local f=bags
+    local old=f.rows and f.rows[f.index]
+    if refresh then f.all,f.issues=NS.ReadBags() end
+    f.rows={}
     local state=NS.AdviceState()
-    for _,row in ipairs(bags.all or {}) do
-        if (not bags.gearOnly:GetChecked() or NS.IsBagEquipment(row)) and (not bags.unprotected:GetChecked() or not state.keepItems[row.itemID]) then bags.rows[#bags.rows+1]=row end
+    local query=f.search:GetText()
+    for _,row in ipairs(f.all or {}) do
+        local category=f.category
+        local included=category==1 or (category==2 and NS.IsBagEquipment(row))
+            or (category==3 and row.classID==0) or (category==4 and (row.classID==7 or row.reagent))
+        if included and (not f.unprotected:GetChecked() or not state.keepItems[row.itemID])
+            and matches(row.name.." "..tostring(row.itemID or ""),query) then
+            f.rows[#f.rows+1]=row
+            if refresh and old and old.reference==row.reference and old.bag==row.bag and old.slot==row.slot then f.index=#f.rows end
+        end
     end
-    bags.index=math.max(1,math.min(bags.index or 1,#bags.rows))
-    local row=bags.rows[bags.index]
-    if row then
-        NS.SetText(bags.item,"{1} — item {2}",row.name,row.itemID or "unknown")
-        NS.SetPlainText(bags.text,NS.BagItemText(row,NS.CharacterSettings(),true))
-        NS.SetText(bags.pages,"Item {1}/{2}",bags.index,#bags.rows)
+    f.index=math.max(1,math.min(f.index or 1,#f.rows))
+    local page=math.floor((f.index-1)/48)
+    local selected=f.rows[f.index]
+    if f.lastRef~=(selected and selected.reference) then
+        local saved=selected and state.keepItems[selected.itemID]
+        f.reason:SetText(saved and saved.reason or "")
+        f.lastRef=selected and selected.reference
+    end
+    for i,tile in ipairs(f.tiles) do
+        tile.index=page*48+i
+        local row=f.rows[tile.index]
+        local badge=""
+        if row and row.reference then
+            if row.reference==state.candidates.A then badge="A" end
+            if row.reference==state.candidates.B then badge=badge.."B" end
+            if state.keepItems[row.itemID] then badge=badge.."*" end
+        end
+        NS.DrawTile(tile,row,row==selected,badge)
+        if row and row==selected then tile.mark:Show() else tile.mark:Hide() end
+    end
+    for i,b in ipairs(f.filters) do b.fcActive=i==f.category; NS.PaintControl(b) end
+    if selected then
+        local detail=selected.name.."    ·    "..selected.kind.." / "..selected.subkind
+        if selected.count then detail=detail.."    ×"..selected.count end
+        if state.keepItems[selected.itemID] then detail=detail.."    * "..NS.L("Protected items") end
+        NS.SetText(f.item,"{1}",detail)
+        NS.SetText(f.pages,"Item {1}/{2}",f.index,#f.rows)
     else
-        NS.SetText(bags.item,"No items match this filter.")
-        NS.SetPlainText(bags.text,table.concat(bags.issues or {},"\n"))
-        NS.SetText(bags.pages,"0 items")
+        NS.SetText(f.item,"No items match this filter.")
+        NS.SetText(f.pages,"0 items")
     end
-    bags.text:SetCursorPosition(0)
-    bags.scroll:SetVerticalScroll(0)
-    NS.SetText(bags.status,(#(bags.issues or {})>0 and "Some bag data is unavailable. " or "") .. "No items are sold, destroyed, equipped or moved.")
+    enabled(f.previous,page>0)
+    enabled(f.next,(page+1)*48<#f.rows)
+    for _,b in ipairs({f.keep,f.a,f.b}) do enabled(b,selected and selected.itemID) end
+    NS.SetText(f.status,#(f.issues or {})>0 and "Some bag data is unavailable. " or "No items are sold, destroyed, equipped or moved.")
 end
 
 local function makeBags()
-    local frame=NS.CreateToolWindow("ForeverContextBagsWindow","ForeverContext — Carried bags","Use Previous and Next to browse. Keep an item for AI advice, or choose Use as A / Use as B to compare two items.",640)
-    bags=frame
-    frame.gearOnly=check(frame,"Equipment only",20,-78,false,function() frame.index=1; renderBags() end)
-    frame.unprotected=check(frame,"Hide kept items / show alternatives",330,-78,false,function() frame.index=1; renderBags() end)
-    frame.item=label(frame,"",20,-125,710)
-    frame.text,frame.scroll=NS.ToolTextArea(frame,"ForeverContextBagText",25,-160,680,260,24000)
-    label(frame,"Reason to keep",20,-448,130)
-    frame.reason=edit(frame,"ForeverContextBagKeepReason",160,-442,555,240)
-    frame.keep=button(frame,"Keep this item",20,-485,155,function()
-        local row=frame.rows[frame.index]
-        if not row then NS.SetText(frame.status,"Select an item first."); return end
-        local id,message=NS.KeepItem(row.reference or row.itemID,frame.reason:GetText())
-        if id then renderBags(); NS.SetText(frame.status,"All copies/variants of item {1} marked KEEP.",id) else NS.SetText(frame.status,message) end
+    local f=NS.CreateToolWindow("ForeverContextBagsWindow","ForeverContext — Carried bags","Select an item, then choose A or B. * marks a protected item.",648)
+    bags=f
+    f.category=1
+    label(f,"Search",20,-84,84)
+    f.search=edit(f,"ForeverContextBagSearch",112,-78,244,80)
+    f.unprotected=check(f,"Hide kept items / show alternatives",376,-74,false,function() f.index=1; renderBags() end)
+    f.filters={}
+    for i,key in ipairs({"All","Equipment only","Consumables","Materials"}) do
+        local n=i
+        f.filters[i]=button(f,key,20+(i-1)*180,-118,172,function() f.category=n; f.index=1; renderBags() end)
+    end
+    f.tiles={}
+    for i=1,48 do
+        local tile
+        tile=NS.ItemTile(f,20+((i-1)%12)*60,-160-math.floor((i-1)/12)*56,52,function()
+            f.index=tile.index; renderBags()
+        end)
+        tile.mark=tile:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+        tile.mark:SetPoint("BOTTOMLEFT",3,2)
+        tile.mark:SetText(">")
+        f.tiles[i]=tile
+    end
+    f.previous=button(f,"Previous",20,-392,120,function() f.index=math.max(1,f.index-48); renderBags() end)
+    f.next=button(f,"Next",148,-392,120,function() f.index=math.floor((f.index-1)/48)*48+49; renderBags() end)
+    f.refresh=button(f,"Refresh bags",276,-392,164,function() renderBags(true) end)
+    f.pages=label(f,"",460,-399,270)
+    f.item=label(f,"",20,-439,720)
+    f.item:SetFontObject(GameFontHighlight)
+    label(f,"Reason to keep",20,-481,138)
+    f.reason=edit(f,"ForeverContextBagKeepReason",168,-475,560,240)
+    f.keep=button(f,"Keep this item",20,-520,180,function()
+        local row=f.rows[f.index]
+        if not row then return end
+        local id,message=NS.KeepItem(row.reference or row.itemID,f.reason:GetText())
+        if id then renderBags(); NS.SetText(f.status,"All copies/variants of item {1} marked KEEP.",id) else NS.SetText(f.status,message) end
     end)
     local function candidate(slot)
-        local row=frame.rows[frame.index]
-        if not row then NS.SetText(frame.status,"Select an item first."); return end
-        local reference,message=NS.SetCandidate(slot,row.reference or (row.itemID and tostring(row.itemID)))
-        if reference then NS.SetText(frame.status,"Candidate {1} selected. Browse another item or open Compare.",slot) else NS.SetText(frame.status,message) end
+        local row=f.rows[f.index]
+        if not row then return end
+        local ref,message=NS.SetCandidate(slot,row.reference or tostring(row.itemID))
+        if ref then renderBags(); NS.SetText(f.status,"Candidate {1} selected. Browse another item or open Compare.",slot)
+        else NS.SetText(f.status,message) end
     end
-    frame.a=button(frame,"Use as A",185,-485,115,function() candidate("A") end)
-    frame.b=button(frame,"Use as B",310,-485,115,function() candidate("B") end)
-    frame.compare=button(frame,"Open Compare",555,-485,175,NS.OpenComparisonWindow)
-    frame.status=label(frame,"",20,-527,710)
-    frame.previous=button(frame,"Previous",20,-585,100,function() frame.index=math.max(1,frame.index-1); renderBags() end)
-    frame.next=button(frame,"Next",130,-585,100,function() frame.index=frame.index+1; renderBags() end)
-    frame.refresh=button(frame,"Refresh bags",240,-585,130,function() renderBags(true) end)
-    frame.pages=label(frame,"",400,-592,300)
+    f.a=button(f,"Use as A",212,-520,128,function() candidate("A") end)
+    f.b=button(f,"Use as B",352,-520,128,function() candidate("B") end)
+    f.compare=button(f,"Open Compare",500,-520,232,NS.OpenComparisonWindow)
+    f.status=label(f,"",20,-574,710)
+    f.search:SetScript("OnTextChanged",function() f.index=1; renderBags() end)
 end
 
 function NS.OpenBagWindow()
     if not NS.ToolsAllowed() then return end
     if not bags then makeBags() end
-    bags.index=1
     renderBags(true)
     NS.ShowToolWindow(bags)
 end
 
-local function renderKeep()
+local function renderKeep(focusID)
     local ids=NS.SortedIDs(NS.AdviceState().keepItems)
+    for i,id in ipairs(ids) do
+        if id==focusID then keep.page=math.ceil(i/6) end
+    end
+    if #ids==0 then keep.empty:Show() else keep.empty:Hide() end
     keep.page=math.max(1,math.min(keep.page or 1,math.max(1,math.ceil(#ids/6))))
+    enabled(keep.previous,keep.page>1)
+    enabled(keep.next,keep.page*6<#ids)
     for i,row in ipairs(keep.rows) do
         local id=ids[(keep.page-1)*6+i]
         row.id=id
+        NS.DrawTile(row.tile,id and NS.ItemView("item:"..id))
         if id then
             NS.SetText(row.text,"{1}",NS.ItemName(id) .. " [" .. id .. "]\n" .. NS.Clean(NS.AdviceState().keepItems[id].reason))
             row.text:Show(); row.remove:Show()
         else row.text:Hide(); row.remove:Hide() end
     end
+    NS.ResizeToolWindow(keep,#ids==0 and 412 or math.max(412,340+48*math.min(6,#ids-(keep.page-1)*6)))
     NS.SetText(keep.pages,"{1}/100 protected IDs; page {2}/{3}",#ids,keep.page,math.max(1,math.ceil(#ids/6)))
 end
 
@@ -182,35 +249,75 @@ local function makeKeep()
     frame.reason=edit(frame,"ForeverContextKeepReason",170,-125,550,240)
     frame.save=button(frame,"Save keep preference",20,-170,190,function()
         local id,message=NS.KeepItem(frame.item:GetText(),frame.reason:GetText())
-        if id then renderKeep(); NS.SetText(frame.status,"Item {1} protected across all its variants.",id) else NS.SetText(frame.status,message) end
+        if id then renderKeep(id); NS.SetText(frame.status,"Item {1} protected across all its variants.",id) else NS.SetText(frame.status,message) end
     end)
     frame.status=label(frame,"",20,-213,710)
+    frame.empty=label(frame,"No protected items yet.",20,-266,700)
     frame.rows={}
     for i=1,6 do
         local row={}
-        row.text=label(frame,"",20,-255-(i-1)*44,570)
+        row.tile=NS.ItemTile(frame,20,-248-(i-1)*48,40,function()
+            if row.id then
+                frame.item:SetText(tostring(row.id))
+                frame.reason:SetText(NS.AdviceState().keepItems[row.id].reason)
+            end
+        end)
+        row.text=label(frame,"",72,-248-(i-1)*48,532)
         row.text:SetHeight(40)
-        row.remove=button(frame,"Remove",620,-250-(i-1)*44,110,function() if row.id then NS.RemoveKeepItem(row.id); renderKeep() end end)
+        row.remove=button(frame,"Remove",620,-255-(i-1)*48,110,function() if row.id then NS.RemoveKeepItem(row.id); NS.SetText(frame.status,""); renderKeep() end end)
         frame.rows[i]=row
     end
     frame.previous=button(frame,"Previous",20,-560,100,function() frame.page=math.max(1,frame.page-1); renderKeep() end)
     frame.next=button(frame,"Next",130,-560,100,function() frame.page=frame.page+1; renderKeep() end)
     frame.pages=label(frame,"",260,-568,450)
+    for _,control in ipairs({frame.previous,frame.next,frame.pages}) do control:ClearAllPoints() end
+    frame.previous:SetPoint("BOTTOMLEFT",20,28)
+    frame.next:SetPoint("BOTTOMLEFT",130,28)
+    frame.pages:SetPoint("BOTTOMLEFT",260,34)
 end
 
 function NS.OpenKeepWindow()
     if not NS.ToolsAllowed() then return end
     if not keep then makeKeep() end
+    NS.SetText(keep.status,"")
     renderKeep()
     NS.ShowToolWindow(keep)
 end
 
-local function renderSources()
-    local filter=sources.item:GetText()
-    local id=filter~="" and NS.ItemID(filter) or nil
-    sources.records=NS.SourceRecords(id)
-    sources.index=math.max(1,math.min(sources.index or 1,#sources.records))
-    local selected=sources.records[sources.index]
+local function renderSources(focusKey)
+    local f=sources
+    local query=f.search:GetText()
+    f.records={}
+    f.nameCache=f.nameCache or {}
+    local cache=f.nameCache
+    for _,entry in ipairs(NS.SourceRecords()) do
+        local r=entry.record
+        local id=r.itemID
+        if query~="" then cache[id]=cache[id] or NS.ItemName(id) end
+        if query=="" or matches(cache[id].." "..id.." "..r.location.." "..NS.L(r.kind),query) then
+            f.records[#f.records+1]=entry
+            if focusKey==entry.key then f.index=#f.records end
+        end
+    end
+    f.index=math.max(1,math.min(f.index or 1,#f.records))
+    local start=math.floor((f.index-1)/5)*5
+    for i,control in ipairs(f.list) do
+        local entry=f.records[start+i]
+        control.index=start+i
+        if entry then
+            local r=entry.record
+            control.fcActive=control.index==f.index
+            NS.PaintControl(control)
+            NS.SetText(control,"{1}",NS.ItemName(r.itemID).."  ·  "..NS.L(r.kind))
+            control:Show()
+        else control:Hide() end
+    end
+    enabled(f.previous,start>0)
+    enabled(f.next,start+5<#f.records)
+    local selected=f.records[f.index]
+    enabled(f.load,selected)
+    enabled(f.remove,selected)
+    f.scroll:SetVerticalScroll(0)
     if selected then
         local r=selected.record
         NS.BindText(sources.text,function()
@@ -227,8 +334,8 @@ local function makeSources()
     sources=frame
     label(frame,"Choose an item",20,-85,140)
     frame.item=edit(frame,"ForeverContextSourceItem",170,-80,420,2048)
-    frame.drop=button(frame,"Drop item",610,-80,120,function() dropInto(frame.item,frame.status); renderSources() end)
-    frame.drop:SetScript("OnReceiveDrag",function() dropInto(frame.item,frame.status); renderSources() end)
+    frame.drop=button(frame,"Drop item",610,-80,120,function() dropInto(frame.item,frame.status); frame.search:SetText(tostring(NS.ItemID(frame.item:GetText()) or "")); renderSources() end)
+    frame.drop:SetScript("OnReceiveDrag",function() dropInto(frame.item,frame.status); frame.search:SetText(tostring(NS.ItemID(frame.item:GetText()) or "")); renderSources() end)
     frame.kindIndex=1
     label(frame,"Source type",20,-130,140)
     frame.kind=button(frame,NS.SourceKinds[1],170,-125,140,function()
@@ -241,17 +348,34 @@ local function makeSources()
     frame.confirmed=check(frame,"I checked this source in Forever on this client build",20,-210,false,function() end)
     frame.save=button(frame,"Save source",20,-255,150,function()
         local key,message=NS.SaveItemSource(frame.item:GetText(),NS.SourceKinds[frame.kindIndex],frame.location:GetText(),frame.reference:GetText(),frame.confirmed:GetChecked())
-        if key then frame.confirmed:SetChecked(false); renderSources(); NS.SetText(frame.status,"Source saved with its provenance and client build.") else NS.SetText(frame.status,message) end
+        if key then frame.confirmed:SetChecked(false); frame.search:SetText(""); renderSources(key); NS.SetText(frame.status,"Source saved with its provenance and client build.") else NS.SetText(frame.status,message) end
     end)
     frame.observe=button(frame,"Observe current offers",180,-255,190,function()
         local total=NS.ObserveMerchantSources()+NS.ObserveQuestSources()
         renderSources(); NS.SetText(frame.status,"{1} offers/rewards read. Open a merchant or quest-reward window first.",total)
     end)
-    frame.filter=button(frame,"Filter / refresh",380,-255,150,function() frame.index=1; renderSources() end)
+    frame.filter=button(frame,"Filter / refresh",380,-255,150,function()
+        local value=frame.item:GetText()
+        frame.search:SetText(tostring(NS.ItemID(value) or value))
+        frame.index=1
+        renderSources()
+    end)
     frame.status=label(frame,"",20,-297,710)
-    frame.text,frame.scroll=NS.ToolTextArea(frame,"ForeverContextSourceText",25,-345,680,165,4000)
-    frame.previous=button(frame,"Previous",20,-550,100,function() frame.index=math.max(1,frame.index-1); renderSources() end)
-    frame.next=button(frame,"Next",130,-550,100,function() frame.index=frame.index+1; renderSources() end)
+    label(frame,"Search",20,-331,86)
+    frame.search=edit(frame,"ForeverContextSourceSearch",114,-325,610,100)
+    frame.list={}
+    for i=1,5 do
+        local control
+        control=button(frame,"",20,-366-(i-1)*34,300,function()
+            frame.index=control.index
+            renderSources()
+        end)
+        frame.list[i]=control
+    end
+    frame.text,frame.scroll=NS.ToolTextArea(frame,"ForeverContextSourceText",338,-372,366,150,4000)
+    frame.search:SetScript("OnTextChanged",function() frame.index=1; renderSources() end)
+    frame.previous=button(frame,"Previous",20,-550,100,function() frame.index=math.max(1,frame.index-5); renderSources() end)
+    frame.next=button(frame,"Next",130,-550,100,function() frame.index=math.floor((frame.index-1)/5)*5+6; renderSources() end)
     frame.load=button(frame,"Edit selected",240,-550,130,function()
         local selected=frame.records[frame.index]
         if not selected then return end
@@ -273,8 +397,54 @@ end
 function NS.OpenSourcesWindow()
     if not NS.ToolsAllowed() then return end
     if not sources then makeSources() end
+    sources.nameCache={}
     renderSources()
     NS.ShowToolWindow(sources)
+end
+
+local function displayProfiles()
+    local f=loadouts
+    local state=NS.AdviceState()
+    local names=NS.TalentProfileNames()
+    for i,control in ipairs(f.profiles) do
+        local profile=state.talentProfiles[names[i]]
+        if profile then
+            control.fcActive=names[i]==state.selectedTalentProfile
+            NS.PaintControl(control)
+            NS.SetText(control,"{1}",profile.name.."\n"..profile.activity)
+            control:Show()
+        else control:Hide() end
+    end
+    if #names==0 then f.empty:Show() else f.empty:Hide() end
+    NS.ResizeToolWindow(f,math.max(472,448+math.ceil(#names/2)*48))
+    enabled(f.previous,#names>0 and (f.index or 1)>1)
+    enabled(f.next,#names>0 and (not state.selectedTalentProfile or (f.index or 1)<#names))
+    enabled(f.remove,state.selectedTalentProfile)
+    enabled(f.copy,state.selectedTalentProfile)
+    enabled(f.native,state.selectedTalentProfile and state.talentProfiles[state.selectedTalentProfile] and state.talentProfiles[state.selectedTalentProfile].native)
+    NS.SetText(f.pages,"Profile {1}/{2} (maximum 12)",state.selectedTalentProfile and f.index or 0,#names)
+end
+
+local function showCode(show)
+    local f=loadouts
+    f.showingCode=show
+    if show then
+        NS.ResizeToolWindow(f,740)
+        f.previewButton:Show()
+        f.import:Show()
+        f.empty:Hide()
+        for _,control in ipairs(f.profiles) do control:Hide() end
+        f.text.panel:Show(); f.scroll:Show()
+    else
+        f.preview=nil
+        f.import:Disable()
+        f.previewButton:Hide()
+        f.import:Hide()
+        f.text:ClearFocus()
+        f.text.panel:Hide(); f.scroll:Hide()
+        displayProfiles()
+    end
+    NS.SetText(f.toggle,show and "Talent builds" or "Import / export")
 end
 
 local function selectProfile(index)
@@ -292,6 +462,7 @@ local function selectProfile(index)
     NS.SetText(loadouts.pages,"Profile {1}/{2} (maximum 12)",#names>0 and loadouts.index or 0,#names)
     loadouts.preview=nil
     loadouts.import:Disable()
+    showCode(false)
 end
 
 local function makeLoadouts()
@@ -310,6 +481,7 @@ local function makeLoadouts()
         for i,name in ipairs(names) do if name==profile.name then selectProfile(i) end end
     end)
     frame.previewButton=button(frame,"Preview import",200,-170,150,function()
+        showCode(true)
         local profile,message=NS.ParseTalentProfile(NS.GetPlainText(frame.text))
         frame.preview=profile
         if profile then frame.import:Enable(); NS.SetText(frame.status,"DRAFT: {1} for {2}, build {3}. Click Import profile to save.",profile.name,profile.class,profile.build)
@@ -333,6 +505,18 @@ local function makeLoadouts()
     end)
     frame.status=label(frame,"",20,-215,710)
     frame.status:SetHeight(40)
+    frame.profiles={}
+    for i=1,12 do
+        local index=i
+        local control=button(frame,"",20+((i-1)%2)*362,-264-math.floor((i-1)/2)*50,352,function() selectProfile(index) end)
+        control:SetHeight(44)
+        frame.profiles[i]=control
+    end
+    frame.empty=label(frame,"No saved profiles. Capture your committed build or paste an FCLOADOUT/1 block.",20,-278,700)
+    frame.toggle=button(frame,"Import / export",500,-585,226,function()
+        showCode(not frame.showingCode)
+        if frame.showingCode then frame.text:SetFocus(); frame.text:HighlightText(0,-1) end
+    end)
     frame.text,frame.scroll=NS.ToolTextArea(frame,"ForeverContextProfileText",25,-270,680,285,40000)
     frame.text:SetScript("OnTextChanged",function(_,user)
         if user then frame.preview=nil; frame.import:Disable() end
@@ -342,6 +526,7 @@ local function makeLoadouts()
         local profile=state.talentProfiles[state.selectedTalentProfile or ""]
         if not profile then NS.SetText(frame.status,"Select a saved profile first."); return end
         frame.preview=nil; frame.import:Disable()
+        showCode(true)
         NS.SetPlainText(frame.text,NS.TalentProfileText(profile)); frame.text:SetFocus(); frame.text:HighlightText(0,-1)
         NS.SetText(frame.status,"Profile selected. Press Ctrl+C to share or back up. This is an addon profile, not the game's import code.")
     end)
@@ -350,6 +535,7 @@ local function makeLoadouts()
         local profile=state.talentProfiles[state.selectedTalentProfile or ""]
         if not profile or not profile.native then NS.SetText(frame.status,"No game code available. Capture a current build after opening Talents."); return end
         frame.preview=nil; frame.import:Disable()
+        showCode(true)
         NS.SetPlainText(frame.text,profile.native); frame.text:SetFocus(); frame.text:HighlightText(0,-1)
         NS.SetText(frame.status,"Press Ctrl+C. Check class/build compatibility and confirm manually in the game's talent UI.")
     end)
@@ -358,11 +544,23 @@ local function makeLoadouts()
         if name then NS.RemoveTalentProfile(name); selectProfile(1) end
     end)
     frame.previous=button(frame,"Previous",20,-640,100,function() selectProfile((frame.index or 1)-1) end)
-    frame.next=button(frame,"Next",130,-640,100,function() selectProfile((frame.index or 1)+1) end)
+    frame.next=button(frame,"Next",130,-640,100,function() selectProfile(NS.AdviceState().selectedTalentProfile and (frame.index or 1)+1 or 1) end)
     frame.none=button(frame,"Clear selection",240,-640,140,function()
-        NS.SelectTalentProfile(nil); NS.SetText(frame.status,"No activity profile will be included in reports until you select one.")
+        NS.SelectTalentProfile(nil); showCode(false); NS.SetText(frame.status,"No activity profile will be included in reports until you select one.")
     end)
     frame.pages=label(frame,"",20,-690,710)
+    local function footer(control,x,y)
+        control:ClearAllPoints()
+        control:SetPoint("BOTTOMLEFT",x,y)
+    end
+    footer(frame.copy,20,129)
+    footer(frame.native,170,129)
+    footer(frame.remove,335,129)
+    footer(frame.toggle,500,129)
+    footer(frame.previous,20,74)
+    footer(frame.next,130,74)
+    footer(frame.none,240,74)
+    footer(frame.pages,20,34)
 end
 
 function NS.OpenLoadoutsWindow()
@@ -375,6 +573,7 @@ function NS.OpenLoadoutsWindow()
     -- Merely opening the editor must not select a profile that was explicitly cleared.
     if selected then selectProfile(index)
     else NS.SetText(loadouts.status,"Save your current build or paste a profile, preview it, then import. Use Previous/Next to select a saved profile.") end
+    showCode(false)
     NS.ShowToolWindow(loadouts)
 end
 
@@ -383,3 +582,56 @@ events:RegisterEvent("BAG_UPDATE_DELAYED")
 events:SetScript("OnEvent",function()
     if bags and bags:IsShown() then bags:SetScript("OnUpdate",function(self) self:SetScript("OnUpdate",nil); renderBags(true) end) end
 end)
+
+local playerProfile
+function NS.OpenPlayerProfile()
+    if not NS.ToolsAllowed() then return end
+    if not playerProfile then
+        local frame=NS.CreateToolWindow("ForeverContextProfileWindow","My profile",
+            "Choose your preferences for this character. Changes apply when you save.",470)
+        playerProfile=frame
+        frame.fields={}
+        frame.previous={}
+        frame.nextChoice={}
+        for i,field in ipairs(NS.PlayerFields) do
+            local row=field
+            local y=-84-(i-1)*44
+            label(frame,row[2],24,y-10,200)
+            local function cycle(step)
+                local _,index=NS.ProfileValue(frame.draft,row)
+                local value=row[3][(index-1+step)%#row[3]+1]
+                frame.draft.profile[row[1]]=value
+                NS.SetText(frame.fields[row[1]],value)
+            end
+            frame.previous[row[1]]=button(frame,"<",232,y,40,function() cycle(-1) end)
+            frame.fields[row[1]]=button(frame,"",280,y,400,function(_,mouse)
+                cycle(mouse=="RightButton" and -1 or 1)
+            end)
+            frame.nextChoice[row[1]]=button(frame,">",688,y,40,function() cycle(1) end)
+            for _,control in ipairs({frame.previous,frame.fields,frame.nextChoice}) do
+                control[row[1]]:SetHeight(36)
+            end
+            local widget=frame.fields[row[1]]
+            if widget.RegisterForClicks then widget:RegisterForClicks("LeftButtonUp","RightButtonUp") end
+        end
+        label(frame,"Quick omits secondary details. Full adds extra details within your enabled categories.",24,-361,706)
+        frame.save=button(frame,"Save and prepare",390,-416,335,function()
+            NS.CharacterSettings().profile=frame.draft.profile
+            NS.TouchAdvice()
+            NS.OpenReport()
+        end)
+        frame.cancel=button(frame,"Cancel",24,-416,240,function() frame:Hide() end)
+        frame.save:SetHeight(36)
+        frame.cancel:SetHeight(36)
+        frame.save.fcActive=true
+        NS.PaintControl(frame.save)
+    end
+    local frame=playerProfile
+    frame.draft={profile={}}
+    for _,field in ipairs(NS.PlayerFields) do
+        local value=NS.ProfileValue(NS.CharacterSettings(),field)
+        frame.draft.profile[field[1]]=value
+        NS.SetText(frame.fields[field[1]],value)
+    end
+    NS.ShowToolWindow(frame)
+end

@@ -2,7 +2,8 @@
 ## Title: ForeverContext
 ## Notes: Export your WoW Forever character as plain text for AI advice. /fcontext
 ## Author: paell0
-## Version: 1.4.1
+## Version: 1.6.0
+## X-Curse-Project-ID: 1796636
 ## SavedVariables: ForeverContextDB
 ## SavedVariablesPerCharacter: ForeverContextCharacterDB
 

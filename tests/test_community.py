@@ -333,7 +333,7 @@ class CommunityTests(unittest.TestCase):
         self.assertNotIn('Sword', frame.item.value)
         frame.a.scripts.OnClick()
         self.assertEqual(self.ns.CharacterState().candidates.A, 'item:200')
-        frame.next.scripts.OnClick()
+        frame.tiles[2].scripts.OnClick()
         frame.b.scripts.OnClick()
         self.assertEqual(self.ns.CharacterState().candidates.B, 'item:300')
         frame.compare.scripts.OnClick()

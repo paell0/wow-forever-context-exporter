@@ -1,26 +1,32 @@
 # ForeverContext
 
-[![Version 1.4.1](https://img.shields.io/static/v1?label=version&message=1.4.1&color=D4A64A&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter/releases/tag/v1.4.1) [![Public preview](https://img.shields.io/static/v1?label=status&message=public+preview&color=E8A838&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter#privacy-and-limitations) [![Lua 5.1](https://img.shields.io/static/v1?label=Lua&message=5.1&color=2C2D72&labelColor=162033&style=for-the-badge&logo=lua&logoColor=white)](https://github.com/paell0/wow-forever-context-exporter/tree/main/ForeverContext) [![All Rights Reserved; prior MIT material retains its permissions](https://img.shields.io/static/v1?label=license&message=All+Rights+Reserved&color=B45309&labelColor=162033&style=for-the-badge)](LICENSE) [![155 simulated tests; not verified in game](https://img.shields.io/static/v1?label=tests&message=155+simulated&color=3B82B6&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter/blob/main/tests/test_addon.py)
+[![Version 1.6.0](https://img.shields.io/static/v1?label=version&message=1.6.0&color=D4A64A&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter/releases/tag/v1.6.0) [![Public preview](https://img.shields.io/static/v1?label=status&message=public+preview&color=E8A838&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter#privacy-and-limitations) [![Lua 5.1](https://img.shields.io/static/v1?label=Lua&message=5.1&color=2C2D72&labelColor=162033&style=for-the-badge&logo=lua&logoColor=white)](https://github.com/paell0/wow-forever-context-exporter/tree/main/ForeverContext) [![All Rights Reserved; prior MIT material retains its permissions](https://img.shields.io/static/v1?label=license&message=All+Rights+Reserved&color=B45309&labelColor=162033&style=for-the-badge)](LICENSE) [![177 simulated tests; not verified in game](https://img.shields.io/static/v1?label=tests&message=177+simulated&color=3B82B6&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter/blob/main/tests/test_addon.py)
 
 <!-- language-selector:start -->
 
-[![English (selected)](https://img.shields.io/static/v1?label=EN&message=English&color=D4A64A&labelColor=162033&style=flat-square)](README.md) [![Español](https://img.shields.io/static/v1?label=ES&message=Espa%C3%B1ol&color=334155&labelColor=162033&style=flat-square)](docs/README.es.md) [![Français](https://img.shields.io/static/v1?label=FR&message=Fran%C3%A7ais&color=334155&labelColor=162033&style=flat-square)](docs/README.fr.md) [![Deutsch](https://img.shields.io/static/v1?label=DE&message=Deutsch&color=334155&labelColor=162033&style=flat-square)](docs/README.de.md) [![Italiano](https://img.shields.io/static/v1?label=IT&message=Italiano&color=334155&labelColor=162033&style=flat-square)](docs/README.it.md) [![Русский](https://img.shields.io/static/v1?label=RU&message=%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9&color=334155&labelColor=162033&style=flat-square)](docs/README.ru.md)
+[![English (selected)](https://img.shields.io/static/v1?label=EN&message=English&color=D4A64A&labelColor=162033&style=flat-square)](README.md) [![Español](https://img.shields.io/static/v1?label=ES&message=Espa%C3%B1ol&color=334177&labelColor=162033&style=flat-square)](docs/README.es.md) [![Français](https://img.shields.io/static/v1?label=FR&message=Fran%C3%A7ais&color=334177&labelColor=162033&style=flat-square)](docs/README.fr.md) [![Deutsch](https://img.shields.io/static/v1?label=DE&message=Deutsch&color=334177&labelColor=162033&style=flat-square)](docs/README.de.md) [![Italiano](https://img.shields.io/static/v1?label=IT&message=Italiano&color=334177&labelColor=162033&style=flat-square)](docs/README.it.md) [![Русский](https://img.shields.io/static/v1?label=RU&message=%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9&color=334177&labelColor=162033&style=flat-square)](docs/README.ru.md)
 
-[![Português (Brasil)](https://img.shields.io/static/v1?label=PT-BR&message=Portugu%C3%AAs+%28Brasil%29&color=334155&labelColor=162033&style=flat-square)](docs/README.pt-BR.md)
+[![Português (Brasil)](https://img.shields.io/static/v1?label=PT-BR&message=Portugu%C3%AAs+%28Brasil%29&color=334177&labelColor=162033&style=flat-square)](docs/README.pt-BR.md)
 
-[![简体中文](https://img.shields.io/static/v1?label=ZH-CN&message=%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87&color=334155&labelColor=162033&style=flat-square)](docs/README.zh-CN.md) [![繁體中文](https://img.shields.io/static/v1?label=ZH-TW&message=%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87&color=334155&labelColor=162033&style=flat-square)](docs/README.zh-TW.md) [![日本語](https://img.shields.io/static/v1?label=JA&message=%E6%97%A5%E6%9C%AC%E8%AA%9E&color=334155&labelColor=162033&style=flat-square)](docs/README.ja.md) [![한국어](https://img.shields.io/static/v1?label=KO&message=%ED%95%9C%EA%B5%AD%EC%96%B4&color=334155&labelColor=162033&style=flat-square)](docs/README.ko.md) [![हिन्दी](https://img.shields.io/static/v1?label=HI&message=%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80&color=334155&labelColor=162033&style=flat-square)](docs/README.hi.md) [![ไทย](https://img.shields.io/static/v1?label=TH&message=%E0%B9%84%E0%B8%97%E0%B8%A2&color=334155&labelColor=162033&style=flat-square)](docs/README.th.md)
+[![简体中文](https://img.shields.io/static/v1?label=ZH-CN&message=%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87&color=334177&labelColor=162033&style=flat-square)](docs/README.zh-CN.md) [![繁體中文](https://img.shields.io/static/v1?label=ZH-TW&message=%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87&color=334177&labelColor=162033&style=flat-square)](docs/README.zh-TW.md) [![日本語](https://img.shields.io/static/v1?label=JA&message=%E6%97%A5%E6%9C%AC%E8%AA%9E&color=334177&labelColor=162033&style=flat-square)](docs/README.ja.md) [![한국어](https://img.shields.io/static/v1?label=KO&message=%ED%95%9C%EA%B5%AD%EC%96%B4&color=334177&labelColor=162033&style=flat-square)](docs/README.ko.md) [![हिन्दी](https://img.shields.io/static/v1?label=HI&message=%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80&color=334177&labelColor=162033&style=flat-square)](docs/README.hi.md) [![ไทย](https://img.shields.io/static/v1?label=TH&message=%E0%B9%84%E0%B8%97%E0%B8%A2&color=334177&labelColor=162033&style=flat-square)](docs/README.th.md)
 
 <!-- language-selector:end -->
 
 Export your WoW Forever character's talents, professions, gear, and stats as plain text for AI advice.
 
-**Status: public preview.** Targets Forever interface **16001**. The addon passes 155 simulated Lua 5.1 tests. **This build still needs live verification.** Earlier builds have produced live character exports and revealed client-specific UI issues. Please report issues with your build number.
+**Status: public preview.** Targets Forever interface **16001**. The addon passes 177 simulated Lua 5.1 tests. **This build still needs live verification.** Earlier builds have produced live character exports and revealed client-specific UI issues. Please report issues with your build number.
 
 [Changelog](CHANGELOG.md)
 
+## New in 1.6.0
+
+Open **Bags** from the sidebar, filter by name or ID, then select two items with **Use as A** and **Use as B**. Compare their available stats directly. A question mark means the client did not supply a value. Open **Progress** to preview a plan before accepting it. Saved builds, protected items and item origins have dedicated lists.
+
+**My profile** sets your activity, role, play style, session length and preferred AI response language per character. **Quick** requests up to three priorities, **Standard** uses your detail preferences, and **Full** adds detail within your enabled categories. The report stays in English. [Guía en español](docs/GUIA-1.6.md).
+
 ## Install
 
-1. Download `ForeverContext-1.4.1.zip` from [Releases](https://github.com/paell0/wow-forever-context-exporter/releases).
+1. Download `ForeverContext-1.6.0.zip` from [Releases](https://github.com/paell0/wow-forever-context-exporter/releases).
 2. Close the game and extract the archive into `World of Warcraft/_forever_/Interface/AddOns/`.
 3. Check that the final path is `AddOns/ForeverContext/ForeverContext.toc`.
 4. Start Forever and enable **ForeverContext** in the AddOns list.
@@ -35,14 +41,14 @@ If you installed the previous `ContextoPJ` version, remove that addon folder fir
 2. Click **1. Prepare text**, then **2. Select text** and **Ctrl+C**.
 3. Open your AI and paste with **Ctrl+V** to ask for advice.
 
-**More tools** explains the optional features before you choose one. **Settings** starts with language, carried bags and spoiler preferences; **Choose report details** opens the advanced category switches. You do not need to configure these to get started.
+The sidebar opens each tool directly. Type `/fcontext tools` for the optional help menu. **Settings** starts with language, carried bags and spoiler preferences; **Choose report details** opens the advanced category switches. You do not need to configure these to get started.
 
-Read the [beginner guide](docs/QUICKSTART.md) for numbered item comparison, AI-plan import and the meaning of each optional tool. The report is normally prepared when opened; refresh it after changing your goal or settings. The addon does not copy to the system clipboard or contact your AI: Ctrl+C and pasting are manual.
+Read the [beginner guide](docs/QUICKSTART.md) for numbered item comparison, AI-plan import and the meaning of each optional tool. The report starts collapsed. **View report** reveals text and privacy options. It is prepared when opened; refresh it after changing your goal or settings. The addon does not copy to the system clipboard or contact your AI: Ctrl+C and pasting are manual.
 
 ### Four connected features
 
 - **Track a progress plan:** up to 32 tasks saved per character. Current level, skills, equipped slots/items, committed talent ranks, and gold balance can be checked automatically; other tasks have manual checkboxes.
-- **Compare two items:** open **More tools → Compare two items**, drag in candidates A and B or paste their full game links, then click **Compare with AI**. The report starts with both items, followed by your current character and equipped loadout. Comparison skips full bag contents and limits origin notes to the two candidates, while retaining relevant saved advice.
+- **Compare two items:** open **Compare items**, drag in candidates A and B or paste their full game links, then click **Compare with AI**. The report starts with both items, followed by your current character and equipped loadout. Comparison skips full bag contents and limits origin notes to the two candidates, while retaining relevant saved advice.
 - **Ask a focused question:** purpose buttons select relevant sections and tailor the AI request. The overview keeps the broader export available.
 - **Review previous advice:** exports include accepted goals, current completion checks, and observed changes since the plan's reference snapshot. Replaced/cleared plans are archived, with the two most recent retained.
 
@@ -50,7 +56,7 @@ Unknown data is labelled **UNKNOWN** rather than completed or failed. Automatic 
 
 Plans, goals, selected candidates, and snapshots are **per character**. Existing account-level goal/options become initial migration defaults. Your minimap position/visibility and interface language are account-level settings.
 
-Opening **More tools → Use an AI plan** or **More tools → Compare two items** temporarily hides the report and closes the other editor. Close the editor to return to the same report and options. Returning does not generate a new reference snapshot; interrupted data loading can be resumed with **1. Prepare text**.
+Opening **Progress** or **Compare items** temporarily hides the report and closes the other editor. Close the editor to return to the same report and options. Returning does not generate a new reference snapshot; interrupted data loading can be resumed with **1. Prepare text**.
 
 Accepting or archiving a plan, or changing a manual checkbox, marks the restored report as outdated. Click **1. Prepare text** to include those changes; **2. Select text** stays disabled until the report is refreshed. Draft edits do not change accepted progress.
 
@@ -74,7 +80,7 @@ No AI subscription, API key, or companion application is required by the addon. 
 | **Spoiler-free advice** | Withhold quest/source discovery details and ask the AI to avoid future rewards, story and routes. |
 | **Report details** | Under Settings → Choose report details, choose 16 categories and enable/disable automatic source observations per character. |
 
-Open the tools from **More tools**; report preferences are under **Settings**. Direct commands remain available: `/fcontext options`, `bags`, `keep`, `sources`, or `loadouts`.
+Open the tools from the sidebar; report preferences are under **Settings**. Direct commands remain available: `/fcontext options`, `bags`, `keep`, `sources`, or `loadouts`.
 
 Read the [complete guide and limits](docs/COMMUNITY-TOOLS.md) and [implementation plan](docs/IMPLEMENTATION-PLAN-1.2.md). Sources are a notebook with observed/referenced evidence, not a complete loot database or an automatic internet update service. Profiles never apply talents; spoiler preferences cannot control a third-party AI's replies.
 
@@ -115,7 +121,7 @@ python -m unittest discover -s tests -v
 python scripts/build_release.py
 ```
 
-The build validates and compiles the bundled translation catalogs, then writes `dist/ForeverContext-1.4.1.zip` with the correct addon folder. Tests use `lupa.lua51` and a simulated client. Some fixtures deliberately use Spanish game data to verify that localized client text is preserved.
+The build validates and compiles the bundled translation catalogs, then writes `dist/ForeverContext-1.6.0.zip` with the correct addon folder. Tests use `lupa.lua51` and a simulated client. Some fixtures deliberately use Spanish game data to verify that localized client text is preserved.
 
 An earlier v1.0.3 build produced a live character export on Forever build 70862 with an esES client. The simplified workflows, translated layouts and client glyph rendering still require live verification.
 

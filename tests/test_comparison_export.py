@@ -204,8 +204,7 @@ class ComparisonExportTests(unittest.TestCase):
         self.assertIn('Carried item: Sword', report)
         self.ns.OpenBagWindow()
         frame = self.lua.globals().ForeverContextBagsWindow
-        frame.gearOnly.SetChecked(frame.gearOnly, True)
-        frame.gearOnly.scripts.OnClick(frame.gearOnly)
+        frame.filters[2].scripts.OnClick()
         self.assertEqual(len(frame.rows), 2)
         self.assertTrue(all(row.itemID == 100 for row in frame.rows.values()))
 
