@@ -2,7 +2,7 @@
 
 # ForeverContext
 
-[![Version 1.6.1](https://img.shields.io/static/v1?label=version&message=1.6.1&color=D4A64A&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter/releases/tag/v1.6.1) [![Public preview](https://img.shields.io/static/v1?label=status&message=public+preview&color=E8A838&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter#privacy-and-limitations) [![Lua 5.1](https://img.shields.io/static/v1?label=Lua&message=5.1&color=2C2D72&labelColor=162033&style=for-the-badge&logo=lua&logoColor=white)](https://github.com/paell0/wow-forever-context-exporter/tree/main/ForeverContext) [![All Rights Reserved; prior MIT material retains its permissions](https://img.shields.io/static/v1?label=license&message=All+Rights+Reserved&color=B45309&labelColor=162033&style=for-the-badge)](../LICENSE) [![177 simulated tests; not verified in game](https://img.shields.io/static/v1?label=tests&message=177+simulated&color=3B82B6&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter/blob/main/tests/test_addon.py)
+[![Version 1.6.2](https://img.shields.io/static/v1?label=version&message=1.6.2&color=D4A64A&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter/releases/tag/v1.6.2) [![Public preview](https://img.shields.io/static/v1?label=status&message=public+preview&color=E8A838&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter#privacy-and-limitations) [![Lua 5.1](https://img.shields.io/static/v1?label=Lua&message=5.1&color=2C2D72&labelColor=162033&style=for-the-badge&logo=lua&logoColor=white)](https://github.com/paell0/wow-forever-context-exporter/tree/main/ForeverContext) [![All Rights Reserved; prior MIT material retains its permissions](https://img.shields.io/static/v1?label=license&message=All+Rights+Reserved&color=B45309&labelColor=162033&style=for-the-badge)](../LICENSE) [![178 simulated tests; not verified in game](https://img.shields.io/static/v1?label=tests&message=178+simulated&color=3B82B6&labelColor=162033&style=for-the-badge)](https://github.com/paell0/wow-forever-context-exporter/blob/main/tests/test_addon.py)
 
 <!-- language-selector:start -->
 
@@ -30,7 +30,7 @@
 
 ## इंस्टॉल करना और उपयोग
 
-1. [Releases](https://github.com/paell0/wow-forever-context-exporter/releases) से `ForeverContext-1.6.1.zip` डाउनलोड करें।
+1. [Releases](https://github.com/paell0/wow-forever-context-exporter/releases) से `ForeverContext-1.6.2.zip` डाउनलोड करें।
 2. गेम बंद करें और `ForeverContext` फ़ोल्डर को `World of Warcraft/_forever_/Interface/AddOns/` में निकालें।
 3. सुनिश्चित करें कि पथ `AddOns/ForeverContext/ForeverContext.toc` है और ऐडऑन चालू करें। पुराना ContextoPJ इंस्टॉल हो तो उसका फ़ोल्डर पहले हटा दें।
 4. युद्ध के बाहर **`/fcontext`** लिखें।
@@ -44,7 +44,7 @@
 
 ## स्थिति और सीमाएँ
 
-इंटरफ़ेस **16001** के लिए सार्वजनिक पूर्वावलोकन। **Lua 5.1 के 177 सिम्युलेटेड परीक्षण** सफल हैं; वास्तविक WoW Forever सत्र में अभी परीक्षण नहीं हुआ है।
+इंटरफ़ेस **16001** के लिए सार्वजनिक पूर्वावलोकन। **Lua 5.1 के 178 सिम्युलेटेड परीक्षण** सफल हैं; वास्तविक WoW Forever सत्र में अभी परीक्षण नहीं हुआ है।
 
 पात्र का नाम डिफ़ॉल्ट रूप से छिपा रहता है। डेटा भेजा नहीं जाता और API कुंजी नहीं चाहिए। बैग केवल विकल्प चालू करने पर निर्यात होते हैं; बैंक, डाक और दूसरे पात्र शामिल नहीं हैं। प्रोफ़ाइल, स्रोत और पसंद हर पात्र के लिए अलग सहेजे जाते हैं। स्पॉइलर-रहित मोड रिपोर्ट फ़िल्टर करता है और AI को निर्देश देता है, लेकिन उसके जवाब या आपके लिखे पाठ को नियंत्रित नहीं करता। अनुपलब्ध डेटा अज्ञात दिखता है। इस संस्करण की खेल में जाँच अभी बाकी है।
 

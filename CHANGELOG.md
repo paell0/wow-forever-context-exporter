@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.2 — 2026-12-19
+
+- Fixed an issue where WoW Forever could return empty display text for a populated plan input. The built-in example and pasted FCPLAN/1 drafts now use the underlying text in that case.
+- Fixed pasted drafts being lost when closing and reopening the plan editor. Clearing the input still disables acceptance.
+- Added a regression test covering the example, an eight-task plan and an empty input. 178 simulated Lua 5.1 tests passed. This package has not been tested in-game.
+
 ## v1.6.1 — 2026-12-15
 
 - The new blue and gold grimoire replaces the generic note on the minimap. The gold infinity symbol is centered for the small button.

@@ -144,7 +144,6 @@ local function makePlanWindow()
         frame.input:ClearFocus()
         frame.editing=true
         local draft=NS.GetPlainText(frame.input)
-        if draft=="" then draft=(frame.input:GetText() or ""):gsub("||","|") end
         local plan, errorMessage = NS.ParsePlanReply(draft)
         frame.preview, frame.page = plan, 1
         renderPlan()

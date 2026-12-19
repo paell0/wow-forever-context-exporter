@@ -1,5 +1,5 @@
 local _, NS = ...
-NS.VERSION = "1.6.1"
+NS.VERSION = "1.6.2"
 
 -- Only public addon APIs. Exporting is disabled in combat by UI.lua.
 local function secret(value)
@@ -816,7 +816,8 @@ end
 
 function NS.GetPlainText(edit)
     local text=call(edit.GetDisplayText,edit)
-    if type(text)=="string" and not secret(text) then return text end
+    -- Forever can return an empty display string while GetText still holds the draft.
+    if type(text)=="string" and not secret(text) and text~="" then return text end
     text=call(edit.GetText,edit)
     return type(text)=="string" and not secret(text) and (text:gsub("||","|")) or ""
 end

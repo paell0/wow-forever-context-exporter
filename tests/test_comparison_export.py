@@ -160,6 +160,32 @@ class ComparisonExportTests(unittest.TestCase):
         self.assertEqual(copied_display(box.value), plain)
         self.assertEqual(self.ns.GetPlainText(box), plain)
 
+    def test_empty_display_text_preserves_example_and_pasted_plan_drafts(self):
+        self.ns.OpenPlanWindow()
+        frame = self.lua.globals().ForeverContextPlanWindow
+        box = frame.input
+        box.GetDisplayText = self.lua.eval('function() return "" end')
+        frame.example.scripts.OnClick()
+        self.assertEqual(self.ns.GetPlainText(box), self.ns.CharacterState().draftText)
+        frame.previewButton.scripts.OnClick()
+        self.assertTrue(frame.accept.enabled)
+
+        pasted = 'FCPLAN/1\nTITLE|Raid\n' + '\n'.join('MANUAL|Review %d' % i for i in range(8))
+        box.SetText(box, pasted)
+        box.scripts.OnTextChanged(box, True)
+        self.assertFalse(frame.accept.enabled)
+        self.assertEqual(self.ns.CharacterState().draftText, pasted)
+        frame.close.scripts.OnClick()
+        self.ns.OpenPlanWindow()
+        frame.previewButton.scripts.OnClick()
+        self.assertTrue(frame.accept.enabled)
+        self.assertEqual(len(frame.preview.tasks), 8)
+        box.SetText(box, '')
+        box.scripts.OnTextChanged(box, True)
+        frame.previewButton.scripts.OnClick()
+        self.assertFalse(frame.accept.enabled)
+        self.assertEqual(self.ns.CharacterState().draftText, '')
+
     def test_plan_examples_and_reopened_drafts_keep_plain_protocol_separators(self):
         self.ns.OpenPlanWindow()
         frame = self.lua.globals().ForeverContextPlanWindow
